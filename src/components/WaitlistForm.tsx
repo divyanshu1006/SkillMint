@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { AnimatedStepper, Step } from './AnimatedStepper';
-import { Sparkles, ShieldCheck, CheckCircle, ArrowRight, Code2, Briefcase, Award } from 'lucide-react';
+import { ShieldCheck, CheckCircle, ArrowRight, Code2, Briefcase, Award } from 'lucide-react';
 
 interface WaitlistFormProps {
   variant?: 'light' | 'dark' | 'glass';
@@ -8,39 +8,50 @@ interface WaitlistFormProps {
   showStepperMode?: boolean;
 }
 
+const ROLES = [
+  'Full Stack Engineer',
+  'Frontend / UI Specialist',
+  'Backend & Distributed Systems',
+  'AI / ML & Data Engineer',
+];
+
+const STACKS = [
+  'React, Next.js, TypeScript',
+  'Python, PyTorch, FastAPI',
+  'Node.js, Go, PostgreSQL',
+  'Rust, Systems, Cloud',
+];
+
 export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistFormProps) {
   const [mode, setMode] = useState<'quick' | 'stepper'>(showStepperMode ? 'stepper' : 'quick');
   const [email, setEmail] = useState('');
-  const [selectedRole, setSelectedRole] = useState('Full Stack Engineer');
-  const [selectedStack, setSelectedStack] = useState('React & TypeScript');
+  const [selectedRole, setSelectedRole] = useState(ROLES[0]);
+  const [selectedStack, setSelectedStack] = useState(STACKS[0]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
   const [isShaking, setIsShaking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const stepperInputRef = useRef<HTMLInputElement>(null);
 
-  const roles = [
-    'Full Stack Engineer',
-    'Frontend / UI Specialist',
-    'Backend & Distributed Systems',
-    'AI / ML & Data Engineer',
-  ];
+  const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-  const stacks = [
-    'React, Next.js, TypeScript',
-    'Python, PyTorch, FastApi',
-    'Node.js, Go, PostgreSQL',
-    'Rust, Systems, Cloud',
-  ];
+  const triggerInvalid = (ref: React.RefObject<HTMLInputElement | null>, message: string) => {
+    setErrorMessage(message);
+    setIsShaking(true);
+    setTimeout(() => setIsShaking(false), 500);
+    ref.current?.focus();
+  };
 
   const submitSignup = async (submittedEmail: string, role = selectedRole, stack = selectedStack) => {
-    if (!submittedEmail || !submittedEmail.includes('@')) {
-      setIsShaking(true);
-      setTimeout(() => setIsShaking(false), 600);
-      inputRef.current?.focus();
-      return;
+    const trimmed = submittedEmail.trim();
+    if (!isValidEmail(trimmed)) {
+      triggerInvalid(mode === 'stepper' ? stepperInputRef : inputRef, 'Please enter a valid email address.');
+      return false;
     }
-    
+
+    setErrorMessage('');
     setStatus('loading');
-    
+
     try {
       const response = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
@@ -50,9 +61,9 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
         },
         body: JSON.stringify({
           access_key: '6a9ab023-1773-4bef-94bb-b845a7eb2e33',
-          email: submittedEmail,
-          role: role,
-          stack: stack,
+          email: trimmed,
+          role,
+          stack,
           subject: 'New Priority Waitlist Signup from SkillMint',
         }),
       });
@@ -61,44 +72,52 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
         setStatus('success');
         setEmail('');
         onSuccess?.();
-      } else {
-        setStatus('error');
-        setIsShaking(true);
-        setTimeout(() => setIsShaking(false), 600);
+        return true;
       }
+
+      setStatus('error');
+      setErrorMessage('Could not submit right now. Please try again.');
+      setIsShaking(true);
+      setTimeout(() => setIsShaking(false), 500);
+      return false;
     } catch (error) {
       console.error(error);
       setStatus('error');
+      setErrorMessage('Network error. Please check your connection and try again.');
+      return false;
     }
   };
 
   const handleQuickSubmit = () => {
-    submitSignup(email);
+    void submitSignup(email);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') handleQuickSubmit();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleQuickSubmit();
+    }
   };
 
   if (status === 'success') {
     return (
-      <div 
-        className="flex flex-col items-center justify-center p-8 rounded-3xl bg-white border border-emerald-200/80 shadow-xl text-center"
-        style={{ animation: 'popIn 0.5s cubic-bezier(0.22,1,0.36,1) both' }}
+      <div
+        className="flex flex-col items-center justify-center p-8 rounded-2xl bg-white border border-emerald-200 shadow-sm text-center"
+        style={{ animation: 'fadeSlideUp 0.4s cubic-bezier(0.22,1,0.36,1) both' }}
       >
-        <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 border border-emerald-200 shadow-sm">
-          <CheckCircle className="w-9 h-9" strokeWidth={2.5} />
+        <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 border border-emerald-200">
+          <CheckCircle className="w-7 h-7" strokeWidth={2.2} />
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/60 text-emerald-800 text-[12px] font-bold mb-2">
-          <Sparkles className="w-3.5 h-3.5" /> Priority Founder Status Granted
+        <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-2.5 border border-emerald-200/70">
+          Early Access Confirmed
         </span>
-        <h3 className="text-2xl font-bold text-slate-900 mb-2">You're on the Fast-Track! 🎉</h3>
-        <p className="text-slate-600 text-sm max-w-md mb-6 leading-relaxed">
-          We've reserved your early access spot. You'll receive your direct AI Skill Assessment invitation and benchmark invite as soon as your batch opens.
+        <h3 className="text-xl font-bold text-slate-900 mb-2">You&apos;re on the list.</h3>
+        <p className="text-slate-600 text-sm max-w-md mb-5 leading-relaxed">
+          We&apos;ve saved your role and stack preferences. You&apos;ll receive your SkillMint assessment invitation when the cohort opens.
         </p>
         <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
-          <ShieldCheck className="w-4 h-4 text-blue-600" />
-          <span>Priority token generated • No spam, guaranteed.</span>
+          <ShieldCheck className="w-4 h-4 text-[#1e5dd7]" />
+          <span>No spam. Opt out anytime.</span>
         </div>
       </div>
     );
@@ -108,25 +127,31 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
     <div className="w-full">
       {/* Mode switcher tabs */}
       {showStepperMode && (
-        <div className="flex items-center justify-center sm:justify-start gap-2 mb-5">
+        <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white border border-slate-200 mb-5">
           <button
             type="button"
-            onClick={() => setMode('stepper')}
+            onClick={() => {
+              setMode('stepper');
+              setErrorMessage('');
+            }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               mode === 'stepper'
-                ? 'bg-[#1e5dd7] text-white shadow-sm shadow-blue-500/20'
-                : 'bg-white/80 text-slate-600 hover:text-slate-900 border border-slate-200'
+                ? 'bg-[#1e5dd7] text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            ⚡ Fast-Track Qualifier (30s)
+            Guided Qualifier
           </button>
           <button
             type="button"
-            onClick={() => setMode('quick')}
+            onClick={() => {
+              setMode('quick');
+              setErrorMessage('');
+            }}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               mode === 'quick'
-                ? 'bg-[#1e5dd7] text-white shadow-sm shadow-blue-500/20'
-                : 'bg-white/80 text-slate-600 hover:text-slate-900 border border-slate-200'
+                ? 'bg-[#1e5dd7] text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Instant Email Signup
@@ -135,27 +160,31 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
       )}
 
       {mode === 'stepper' ? (
-        /* Stepper Flow: Leverages Goal Gradient & Progressive Commitment */
         <AnimatedStepper
-          className="w-full"
-          onFinalStepCompleted={() => {
-            if (email && email.includes('@')) {
-              submitSignup(email, selectedRole, selectedStack);
+          className={`w-full ${isShaking ? 'shake' : ''}`}
+          completeButtonText={status === 'loading' ? 'Submitting...' : 'Request Early Access'}
+          onBeforeComplete={() => {
+            if (status === 'loading') return false;
+            if (!isValidEmail(email)) {
+              triggerInvalid(stepperInputRef, 'Please enter a valid email address before submitting.');
+              return false;
             }
+            void submitSignup(email, selectedRole, selectedStack);
+            return false;
           }}
         >
           {/* Step 1: Role Selection */}
           <Step title="1. Select Your Primary Role">
-            <p className="text-slate-600 text-sm mb-4">What role do you want your SkillMint credential for?</p>
+            <p className="text-slate-500 text-sm mb-4">What role do you want your SkillMint credential for?</p>
             <div className="grid grid-cols-1 gap-2.5">
-              {roles.map((role) => (
+              {ROLES.map((role) => (
                 <button
                   key={role}
                   type="button"
                   onClick={() => setSelectedRole(role)}
                   className={`flex items-center justify-between p-3.5 rounded-xl border text-left text-sm font-semibold transition-all cursor-pointer ${
                     selectedRole === role
-                      ? 'border-[#1e5dd7] bg-blue-50/50 text-[#1e5dd7] shadow-sm'
+                      ? 'border-[#1e5dd7] bg-[#eff6ff] text-[#1e5dd7]'
                       : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                   }`}
                 >
@@ -171,16 +200,16 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
 
           {/* Step 2: Tech Stack Selection */}
           <Step title="2. Choose Your Core Tech Stack">
-            <p className="text-slate-600 text-sm mb-4">Choose the primary ecosystem you'd like assessed:</p>
+            <p className="text-slate-500 text-sm mb-4">Choose the primary ecosystem you&apos;d like assessed:</p>
             <div className="grid grid-cols-1 gap-2.5">
-              {stacks.map((stack) => (
+              {STACKS.map((stack) => (
                 <button
                   key={stack}
                   type="button"
                   onClick={() => setSelectedStack(stack)}
                   className={`flex items-center justify-between p-3.5 rounded-xl border text-left text-sm font-semibold transition-all cursor-pointer ${
                     selectedStack === stack
-                      ? 'border-[#1e5dd7] bg-blue-50/50 text-[#1e5dd7] shadow-sm'
+                      ? 'border-[#1e5dd7] bg-[#eff6ff] text-[#1e5dd7]'
                       : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                   }`}
                 >
@@ -194,45 +223,64 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
             </div>
           </Step>
 
-          {/* Step 3: Fast-Track Email Claim */}
-          <Step title="3. Where Should We Send Your Assessment?">
+          {/* Step 3: Email Claim */}
+          <Step title="3. Where Should We Send Your Invite?">
             <div className="space-y-4">
-              <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/60 flex items-start gap-3">
+              <div className="p-3.5 rounded-xl bg-[#eff6ff] border border-[#1e5dd7]/20 flex items-start gap-3">
                 <Award className="w-5 h-5 text-[#1e5dd7] shrink-0 mt-0.5" />
                 <div className="text-xs text-slate-700 leading-relaxed">
-                  <p className="font-bold text-slate-900">Customized for {selectedRole}</p>
-                  <p className="text-slate-600">Includes free benchmark percentile and verified badge reservation.</p>
+                  <p className="font-bold text-slate-900">Tailored for {selectedRole}</p>
+                  <p className="text-slate-600">{selectedStack}</p>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="stepper-email" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Work / Personal Email
+                <label
+                  htmlFor="stepper-email"
+                  className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5"
+                >
+                  Work or Personal Email
                 </label>
                 <input
+                  ref={stepperInputRef}
                   id="stepper-email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex@company.com or alex@gmail.com"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e5dd7]/30 focus:border-[#1e5dd7] shadow-sm"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void submitSignup(email, selectedRole, selectedStack);
+                    }
+                  }}
+                  placeholder="you@domain.com"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1e5dd7]/25 focus:border-[#1e5dd7]"
                   required
+                  disabled={status === 'loading'}
                 />
+                {errorMessage && (
+                  <p className="text-xs font-medium text-red-600 mt-1.5">{errorMessage}</p>
+                )}
               </div>
             </div>
           </Step>
         </AnimatedStepper>
       ) : (
-        /* Quick 1-Step Form */
-        <div className={`w-full max-w-lg ${isShaking ? 'shake' : ''}`}>
-          <div className="flex flex-col sm:flex-row items-center gap-2 p-2 rounded-2xl bg-white border border-slate-200 shadow-md">
+        <div className={`w-full ${isShaking ? 'shake' : ''}`}>
+          <div className="flex flex-col sm:flex-row items-center gap-2 p-2 rounded-2xl bg-white border border-slate-200">
             <input
               ref={inputRef}
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorMessage) setErrorMessage('');
+              }}
               onKeyDown={handleKeyDown}
-              placeholder="Enter your email to claim your spot..."
+              placeholder="Enter your email to request early access"
               className="w-full sm:flex-1 px-4 py-3 bg-transparent border-none outline-none text-slate-900 text-sm placeholder:text-slate-400 focus:ring-0"
               disabled={status === 'loading'}
             />
@@ -240,7 +288,7 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
               type="button"
               onClick={handleQuickSubmit}
               disabled={status === 'loading'}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#1e5dd7] hover:bg-[#154bb3] text-white text-sm font-semibold shadow-md shadow-blue-500/20 transition-all duration-200 hover:scale-[1.02] active:scale-95 disabled:opacity-70 cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#1e5dd7] hover:bg-[#154bb3] text-white text-sm font-semibold transition-colors disabled:opacity-70 cursor-pointer whitespace-nowrap"
             >
               {status === 'loading' ? (
                 <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -252,6 +300,9 @@ export function WaitlistForm({ onSuccess, showStepperMode = true }: WaitlistForm
               )}
             </button>
           </div>
+          {errorMessage && (
+            <p className="text-xs font-medium text-red-600 mt-2">{errorMessage}</p>
+          )}
         </div>
       )}
     </div>

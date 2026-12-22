@@ -63,19 +63,19 @@ export function HeroSection() {
         </div>
 
         {/* ── Main Content ── */}
-        <div className="max-w-4xl flex flex-col items-center justify-center flex-1 relative z-20 w-full">
-          <h1 className="display-font text-[36px] sm:text-[48px] md:text-[68px] lg:text-[76px] font-extrabold text-slate-900 leading-[1.08] tracking-tight mb-6 w-full px-2">
+        <div className="max-w-6xl flex flex-col items-center justify-center flex-1 relative z-20 w-full">
+          <h1 className="display-font text-[32px] sm:text-[42px] md:text-[50px] lg:text-[56px] xl:text-[68px] font-bold text-slate-900 leading-[1.14] tracking-tight mb-6 w-full px-2">
             <span className="inline-block whitespace-normal sm:whitespace-nowrap"><TypewriterText text={line1} delayOffset={delay1} /></span>
             <span className="inline-block whitespace-normal sm:whitespace-nowrap"><TypewriterText text={line2} delayOffset={delay2} className="text-gradient" /></span>
             <br />
-            <span className="inline-flex items-baseline flex-wrap justify-center gap-x-3 mt-1 sm:mt-2">
-              <span className="text-slate-900">Prove what you can</span>
-              <span className="text-[#1e5dd7] font-black inline-block text-left">
+            <span className="inline-flex items-baseline flex-wrap lg:flex-nowrap justify-center gap-x-2.5 sm:gap-x-3 mt-1 sm:mt-2">
+              <span className="text-slate-900 whitespace-nowrap">Prove what you can</span>
+              <span className="text-[#1e5dd7] font-bold inline-block text-left align-baseline">
                 <FlipWord 
                   words={flipWords} 
                   interval={2400} 
-                  duration={350} 
-                  wordClassName="text-[#1e5dd7] drop-shadow-sm" 
+                  duration={420} 
+                  wordClassName="text-[#1e5dd7]" 
                 />
               </span>
             </span>

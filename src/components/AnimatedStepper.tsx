@@ -5,6 +5,7 @@ interface StepperProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   initialStep?: number;
   onStepChange?: (step: number) => void;
+  onBeforeComplete?: () => boolean;
   onFinalStepCompleted?: () => void;
   stepCircleContainerClassName?: string;
   stepContainerClassName?: string;
@@ -14,6 +15,7 @@ interface StepperProps extends HTMLAttributes<HTMLDivElement> {
   nextButtonProps?: React.ButtonHTMLAttributes<HTMLButtonElement>;
   backButtonText?: string;
   nextButtonText?: string;
+  completeButtonText?: string;
   disableStepIndicators?: boolean;
   renderStepIndicator?: (props: {
     step: number;
@@ -26,6 +28,7 @@ export function AnimatedStepper({
   children,
   initialStep = 1,
   onStepChange = () => {},
+  onBeforeComplete,
   onFinalStepCompleted = () => {},
   stepCircleContainerClassName = '',
   stepContainerClassName = '',
@@ -35,6 +38,7 @@ export function AnimatedStepper({
   nextButtonProps = {},
   backButtonText = 'Back',
   nextButtonText = 'Continue',
+  completeButtonText = 'Request Access',
   disableStepIndicators = false,
   renderStepIndicator,
   ...rest
@@ -67,19 +71,19 @@ export function AnimatedStepper({
   };
 
   const handleComplete = () => {
+    if (onBeforeComplete && !onBeforeComplete()) {
+      return;
+    }
     updateStep(totalSteps + 1);
   };
 
   return (
-    <div
-      className={`flex min-h-[360px] w-full flex-col items-center justify-center ${rest.className || ''}`}
-      {...rest}
-    >
+    <div className={`w-full ${rest.className || ''}`} {...rest}>
       <div
-        className={`mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] bg-white border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] ${stepCircleContainerClassName}`}
+        className={`w-full overflow-hidden rounded-2xl bg-white border border-slate-200/90 shadow-[0_12px_36px_-18px_rgba(15,23,42,0.12)] ${stepCircleContainerClassName}`}
       >
-        {/* Indicators */}
-        <div className={`flex w-full items-center p-6 sm:p-8 pb-4 ${stepContainerClassName}`}>
+        {/* Step Indicators */}
+        <div className={`flex w-full items-center p-6 pb-4 ${stepContainerClassName}`}>
           {stepsArray.map((_, index) => {
             const stepNumber = index + 1;
             const isNotLastStep = index < totalSteps - 1;
@@ -89,18 +93,14 @@ export function AnimatedStepper({
                   renderStepIndicator({
                     step: stepNumber,
                     currentStep,
-                    onStepClick: clicked => {
-                      updateStep(clicked);
-                    }
+                    onStepClick: (clicked) => updateStep(clicked),
                   })
                 ) : (
                   <StepIndicator
                     step={stepNumber}
                     disableStepIndicators={disableStepIndicators}
                     currentStep={currentStep}
-                    onClickStep={clicked => {
-                      updateStep(clicked);
-                    }}
+                    onClickStep={(clicked) => updateStep(clicked)}
                   />
                 )}
                 {isNotLastStep && <StepConnector isComplete={currentStep > stepNumber} />}
@@ -110,21 +110,19 @@ export function AnimatedStepper({
         </div>
 
         {/* Content Area */}
-        <div
-          className={`space-y-4 px-6 sm:px-8 transition-all duration-300 ease-out ${contentClassName}`}
-        >
+        <div className={`space-y-4 px-6 transition-all duration-300 ease-out ${contentClassName}`}>
           {!isCompleted && stepsArray[currentStep - 1]}
         </div>
 
         {/* Footer Actions */}
         {!isCompleted && (
-          <div className={`px-6 sm:px-8 pb-6 sm:pb-8 pt-4 ${footerClassName}`}>
+          <div className={`px-6 pb-6 pt-5 ${footerClassName}`}>
             <div className={`flex items-center ${currentStep !== 1 ? 'justify-between' : 'justify-end'}`}>
               {currentStep !== 1 && (
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors duration-200 cursor-pointer"
+                  className="text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
                   {...backButtonProps}
                 >
                   {backButtonText}
@@ -133,10 +131,10 @@ export function AnimatedStepper({
               <button
                 type="button"
                 onClick={isLastStep ? handleComplete : handleNext}
-                className="inline-flex h-11 items-center justify-center rounded-full bg-[#1e5dd7] px-7 text-sm font-semibold tracking-tight text-white shadow-md shadow-blue-500/20 transition-all duration-300 hover:bg-[#154bb3] hover:scale-[1.02] active:scale-95 cursor-pointer"
+                className="inline-flex h-11 items-center justify-center rounded-full bg-[#1e5dd7] px-7 text-sm font-semibold tracking-tight text-white transition-colors hover:bg-[#154bb3] cursor-pointer"
                 {...nextButtonProps}
               >
-                {isLastStep ? 'Claim Priority Spot 🚀' : nextButtonText}
+                {isLastStep ? completeButtonText : nextButtonText}
               </button>
             </div>
           </div>
@@ -151,8 +149,8 @@ export function AnimatedStepper({
  */
 export function Step({ children, title }: { children: ReactNode; title?: string }) {
   return (
-    <div className="py-2 animate-fadeIn">
-      {title && <h3 className="mb-3 text-lg sm:text-xl font-bold tracking-tight text-slate-900">{title}</h3>}
+    <div className="py-1">
+      {title && <h3 className="mb-2 text-lg font-bold tracking-tight text-slate-900">{title}</h3>}
       <div className="text-slate-600 leading-relaxed text-sm">{children}</div>
     </div>
   );
@@ -165,7 +163,7 @@ function StepIndicator({
   step,
   currentStep,
   onClickStep,
-  disableStepIndicators = false
+  disableStepIndicators = false,
 }: {
   step: number;
   currentStep: number;
@@ -176,26 +174,23 @@ function StepIndicator({
   const isActive = currentStep === step;
 
   return (
-    <div
+    <button
+      type="button"
       onClick={() => !disableStepIndicators && onClickStep(step)}
-      className={`relative flex items-center justify-center ${!disableStepIndicators ? 'cursor-pointer' : ''}`}
+      disabled={disableStepIndicators}
+      aria-label={`Step ${step}`}
+      className={`flex h-9 w-9 items-center justify-center rounded-full border-2 font-bold transition-all duration-200 text-sm ${
+        !disableStepIndicators ? 'cursor-pointer' : 'cursor-default'
+      } ${
+        isComplete
+          ? 'bg-[#1e5dd7] text-white border-[#1e5dd7]'
+          : isActive
+          ? 'bg-white text-[#1e5dd7] border-[#1e5dd7] ring-4 ring-[#1e5dd7]/12'
+          : 'bg-slate-100 text-slate-500 border-slate-200'
+      }`}
     >
-      <div
-        className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border-2 font-bold transition-all duration-300 text-sm shadow-sm ${
-          isComplete
-            ? 'bg-[#1e5dd7] text-white border-[#1e5dd7]'
-            : isActive
-            ? 'bg-white text-[#1e5dd7] border-[#1e5dd7] scale-105 ring-4 ring-blue-500/15'
-            : 'bg-[#f1f5f9] text-[#64748b] border-[#e2e8f0]'
-        }`}
-      >
-        {isComplete ? (
-          <Check className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={3} />
-        ) : (
-          <span>{step}</span>
-        )}
-      </div>
-    </div>
+      {isComplete ? <Check className="h-4 w-4" strokeWidth={3} /> : <span>{step}</span>}
+    </button>
   );
 }
 
@@ -204,9 +199,9 @@ function StepIndicator({
  */
 function StepConnector({ isComplete }: { isComplete: boolean }) {
   return (
-    <div className="relative mx-3 sm:mx-4 h-[2.5px] flex-1 overflow-hidden rounded-full bg-slate-200">
+    <div className="relative mx-3 h-[2px] flex-1 overflow-hidden rounded-full bg-slate-200">
       <div
-        className={`h-full bg-[#1e5dd7] transition-all duration-400 ease-out origin-left ${
+        className={`h-full bg-[#1e5dd7] transition-all duration-300 ease-out origin-left ${
           isComplete ? 'w-full' : 'w-0'
         }`}
       />

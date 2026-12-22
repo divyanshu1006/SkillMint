@@ -1,39 +1,38 @@
 /**
  * ScrollTickerSection
  *
- * A GSAP ScrollTrigger horizontal ticker-tape section placed near the end of the page.
+ * A GSAP ScrollTrigger horizontal ticker-tape section placed before the final waitlist CTA.
  *
- * Mechanic:
- *  - The outer <section> is tall (height = ticker content width, so scrolling it
- *    translates 1:1 into horizontal movement).
- *  - A sticky inner container pins at the viewport top for the entire scroll distance.
- *  - GSAP animates the flex strip from x=0 to x=-(stripWidth - viewportWidth).
- *  - scrub:1 ties the animation perfectly to scroll speed — feels like a tape reel.
- *
- * Content (Skill Mint adaptation of the ticker-tape sentence):
- *  "In every career · discover the undeniable Real Skill · of earning pure
- *   Credentials · that bring Talent and Opportunity · Together"
- *
- * Inline visual elements (SVG ornaments, lucide icons) act as typographic
- * punctuation — not slide separators.
+ * Key mechanics:
+ *  - Pins the full-viewport opaque white <section> with `pinSpacing: true` so the
+ *    document flow reserves the exact horizontal scroll distance and the following
+ *    WaitlistCTA section never overlaps or bleeds through.
+ *  - Refreshes ScrollTrigger once webfonts finish loading so strip width is exact.
+ *  - Uses the site's loaded Clash Display + Satoshi font families for cohesion.
  */
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-  Sparkles, ShieldCheck, BadgeCheck, TrendingUp, BrainCircuit, Rocket,
+  ArrowRight,
+  ShieldCheck,
+  BadgeCheck,
+  TrendingUp,
+  Cpu,
+  Layers,
 } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/* ── Inline SVG ornaments ──────────────────────────────────────────── */
+/* ── Inline SVG punctuation marks ──────────────────────────────────── */
 function WaveCurve({ color = '#1e5dd7' }: { color?: string }) {
   return (
     <svg
       viewBox="0 0 80 32"
       fill="none"
       aria-hidden="true"
-      style={{ width: '3em', height: '0.75em', display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
+      className="inline-block align-middle shrink-0"
+      style={{ width: '1.8em', height: '0.5em' }}
     >
       <path
         d="M4 16 C 18 4, 30 28, 44 16 S 64 4, 76 16"
@@ -46,144 +45,109 @@ function WaveCurve({ color = '#1e5dd7' }: { color?: string }) {
   );
 }
 
-function AsteriskMark({ color = '#1e5dd7' }: { color?: string }) {
+function DividerSlash({ color = 'rgba(15, 23, 42, 0.2)' }: { color?: string }) {
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 24 32"
+      fill="none"
       aria-hidden="true"
-      style={{ width: '0.8em', height: '0.8em', display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
+      className="inline-block align-middle shrink-0"
+      style={{ width: '0.45em', height: '0.72em' }}
     >
-      <line x1="12" y1="2" x2="12" y2="22" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="2"  y1="7" x2="22" y2="17" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="22" y1="7" x2="2"  y2="17" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
+      <line x1="18" y1="4" x2="6" y2="28" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
 
-function ArrowCurve({ color = 'rgba(17,24,39,0.15)' }: { color?: string }) {
+function InlineArrow({ color = '#1e5dd7' }: { color?: string }) {
   return (
     <svg
       viewBox="0 0 56 24"
       fill="none"
       aria-hidden="true"
-      style={{ width: '2.2em', height: '0.7em', display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
+      className="inline-block align-middle shrink-0"
+      style={{ width: '1.3em', height: '0.48em' }}
     >
-      <path d="M2 12 H50 M42 4 L52 12 L42 20" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M2 12 H50 M42 4 L52 12 L42 20"
+        stroke={color}
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
-/* ── Icon pill ─────────────────────────────────────────────────────── */
-function IconPill({ icon: Icon, label }: { icon: React.ElementType; label: string }) {
+/* ── Compact label pill ────────────────────────────────────────────── */
+function LabelPill({ icon: Icon, label }: { icon: React.ElementType; label: string }) {
   return (
     <span
-      className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#1e5dd7]/20 bg-[#1e5dd7]/5 text-[#1e5dd7] flex-shrink-0"
-      style={{ fontSize: '0.42em', letterSpacing: '0.12em', textTransform: 'uppercase', fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 700 }}
-      aria-label={label}
+      className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#1e5dd7]/20 bg-[#eff6ff] text-[#1e5dd7] shrink-0"
+      style={{
+        fontSize: '0.2em',
+        lineHeight: 1.2,
+        letterSpacing: '0.14em',
+        textTransform: 'uppercase',
+        fontFamily: "'Satoshi', sans-serif",
+        fontWeight: 700,
+      }}
     >
-      <Icon style={{ width: '1.4em', height: '1.4em' }} strokeWidth={2} aria-hidden="true" />
+      <Icon className="w-[1.25em] h-[1.25em]" strokeWidth={2.2} aria-hidden="true" />
       {label}
     </span>
   );
 }
 
-/* ── Ticker word styles ─────────────────────────────────────────────── */
-const plain    = 'text-[#6b7280] font-normal';
-const accent   = 'text-[#111827] font-bold tracking-tight';
-const dimGap   = 'text-[#9ca3af]/40 font-thin select-none';
+const plain = 'text-[#64748b] font-medium';
+const strong = 'text-[#0f172a] font-bold tracking-[-0.03em]';
+const accent = 'text-[#1e5dd7] font-bold tracking-[-0.03em]';
 
-/* ── Full ticker strip ─────────────────────────────────────────────── */
 function TickerStrip() {
   return (
     <>
-      {/* === Sentence start === */}
-      <span className={dimGap}>✦</span>
       <span className={plain}>In every</span>
-      <span className={accent}>career</span>
-      <AsteriskMark />
-      <span className={plain}>discover the</span>
-      <span className={accent}>undeniable</span>
+      <span className={strong}>career,</span>
+      <DividerSlash />
+      <span className={plain}>replace resume noise with</span>
+      <LabelPill icon={Cpu} label="Live Evaluation" />
+      <span className={accent}>Real Skill</span>
       <WaveCurve />
-      <IconPill icon={BrainCircuit} label="AI Engine" />
-
-      <span className={plain}>Real</span>
-      <span className={accent} style={{ color: '#1e5dd7' }}>Skill</span>
-      <WaveCurve color="rgba(17,24,39,0.15)" />
-
-      <span className={plain}>of earning</span>
-      <span className={accent}>pure</span>
-      <AsteriskMark color="rgba(17,24,39,0.15)" />
-      <IconPill icon={ShieldCheck} label="Verified" />
-
-      <span className={accent} style={{ color: '#1e5dd7' }}>Credentials</span>
-      <ArrowCurve />
-
-      <span className={plain}>that bring</span>
-      <IconPill icon={BadgeCheck} label="Trusted" />
-      <span className={accent}>Talent</span>
-      <WaveCurve color="rgba(30,93,215,0.3)" />
-
+      <span className={plain}>backed by</span>
+      <LabelPill icon={ShieldCheck} label="Verified" />
+      <span className={strong}>Objective Credentials</span>
+      <InlineArrow />
+      <span className={plain}>that connect</span>
+      <LabelPill icon={BadgeCheck} label="Trusted" />
+      <span className={strong}>Proven Talent</span>
+      <WaveCurve color="rgba(30, 93, 215, 0.35)" />
       <span className={plain}>and</span>
+      <LabelPill icon={Layers} label="Merit-First" />
       <span className={accent}>Opportunity</span>
-      <AsteriskMark color="#1e5dd7" />
-      <IconPill icon={TrendingUp} label="Forward" />
-
-      <span className={accent} style={{ color: '#1e5dd7' }}>Together</span>
-      <ArrowCurve color="#1e5dd7" />
-      <IconPill icon={Rocket} label="Launch" />
-
-      {/* === Separator before repeat === */}
-      <span className={dimGap} style={{ letterSpacing: '0.3em', fontSize: '0.7em' }}>· · ·</span>
-
-      {/* === Seamless repeat === */}
-      <span className={dimGap}>✦</span>
-      <span className={plain}>In every</span>
-      <span className={accent}>career</span>
-      <AsteriskMark />
-      <span className={plain}>discover the</span>
-      <span className={accent}>undeniable</span>
-      <WaveCurve />
-      <IconPill icon={BrainCircuit} label="AI Engine" />
-      <span className={plain}>Real</span>
-      <span className={accent} style={{ color: '#1e5dd7' }}>Skill</span>
-      <WaveCurve color="rgba(17,24,39,0.15)" />
-      <span className={plain}>of earning</span>
-      <span className={accent}>pure</span>
-      <AsteriskMark color="rgba(17,24,39,0.15)" />
-      <IconPill icon={ShieldCheck} label="Verified" />
-      <span className={accent} style={{ color: '#1e5dd7' }}>Credentials</span>
-      <ArrowCurve />
-      <span className={plain}>that bring</span>
-      <IconPill icon={BadgeCheck} label="Trusted" />
-      <span className={accent}>Talent</span>
-      <WaveCurve color="rgba(30,93,215,0.3)" />
-      <span className={plain}>and</span>
-      <span className={accent}>Opportunity</span>
-      <AsteriskMark color="#1e5dd7" />
-      <IconPill icon={TrendingUp} label="Forward" />
-      <span className={accent} style={{ color: '#1e5dd7' }}>Together</span>
-      <ArrowCurve color="#1e5dd7" />
-      <IconPill icon={Rocket} label="Launch" />
+      <InlineArrow color="#0f172a" />
+      <LabelPill icon={TrendingUp} label="Next Step" />
+      <span className={strong}>Directly.</span>
     </>
   );
 }
 
-/* ── Main export ───────────────────────────────────────────────────── */
 export function ScrollTickerSection() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const stickyRef  = useRef<HTMLDivElement>(null);
-  const stripRef   = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
-    const sticky  = stickyRef.current;
-    const strip   = stripRef.current;
-    if (!section || !sticky || !strip) return;
+    const strip = stripRef.current;
+    if (!section || !strip) return;
 
-    // Let browser lay out, then calculate distances
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let cancelled = false;
+
     const ctx = gsap.context(() => {
       const getDistance = () =>
-        Math.max(0, strip.scrollWidth - window.innerWidth + 80); // +80 right padding
+        Math.max(0, strip.scrollWidth - window.innerWidth + Math.round(window.innerWidth * 0.08));
 
       gsap.to(strip, {
         x: () => -getDistance(),
@@ -192,118 +156,89 @@ export function ScrollTickerSection() {
           trigger: section,
           start: 'top top',
           end: () => `+=${getDistance()}`,
-          pin: sticky,
-          pinSpacing: false,
-          scrub: 0.8,
+          pin: true,
+          pinSpacing: true,
+          scrub: 0.6,
           invalidateOnRefresh: true,
           anticipatePin: 1,
         },
       });
     }, section);
 
-    return () => ctx.revert();
-  }, []);
+    if (document.fonts) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) ScrollTrigger.refresh();
+      }).catch(() => {});
+    }
 
-  const FONT_STYLE: React.CSSProperties = {
-    fontFamily: "'Bricolage Grotesque', sans-serif",
-    fontSize: 'clamp(52px, 7vw, 110px)',
-    lineHeight: 1,
-    letterSpacing: '-0.03em',
-  };
+    return () => {
+      cancelled = true;
+      ctx.revert();
+    };
+  }, []);
 
   return (
     <section
       ref={sectionRef}
       id="ticker"
-      aria-label="Skill Mint mission statement"
-      style={{
-        background: '#ffffff',
-        position: 'relative',
-        borderTop: '1px solid rgba(229,231,235,0.5)',
-      }}
+      aria-label="SkillMint mission statement"
+      className="relative z-10 w-full h-screen bg-white border-t border-b border-slate-200/70 flex flex-col justify-center overflow-hidden"
     >
-      {/* Sticky viewport — pinned by GSAP, 100vh */}
+      {/* Subtle eyebrow label */}
+      <div className="absolute top-24 md:top-28 left-0 right-0 flex justify-center pointer-events-none">
+        <span
+          className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-400"
+          style={{ fontFamily: "'Satoshi', sans-serif" }}
+        >
+          Why SkillMint Exists
+        </span>
+      </div>
+
+      {/* Left fade mask */}
       <div
-        ref={stickyRef}
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-[8vw] z-10 pointer-events-none"
+        style={{ background: 'linear-gradient(to right, #ffffff 15%, transparent)' }}
+      />
+      {/* Right fade mask */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 right-0 w-[8vw] z-10 pointer-events-none"
+        style={{ background: 'linear-gradient(to left, #ffffff 15%, transparent)' }}
+      />
+
+      {/* Horizontal ticker strip */}
+      <div
+        ref={stripRef}
+        className="display-font flex items-center whitespace-nowrap will-change-transform"
         style={{
-          height: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          overflow: 'hidden',
-          position: 'relative',
+          gap: 'clamp(20px, 2.5vw, 44px)',
+          paddingLeft: '8vw',
+          paddingRight: '8vw',
+          fontSize: 'clamp(40px, 5.6vw, 86px)',
+          lineHeight: 1.05,
         }}
       >
-        {/* Left fade mask */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: '8vw',
-            background: 'linear-gradient(to right, #ffffff, transparent)',
-            zIndex: 10,
-            pointerEvents: 'none',
-          }}
-        />
-        {/* Right fade mask */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: '8vw',
-            background: 'linear-gradient(to left, #ffffff, transparent)',
-            zIndex: 10,
-            pointerEvents: 'none',
-          }}
-        />
+        <TickerStrip />
+      </div>
 
-        {/* The actual ticker strip — GSAP moves this left */}
-        <div
-          ref={stripRef}
-          role="marquee"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'clamp(24px, 3vw, 56px)',
-            paddingLeft: '6vw',
-            paddingRight: '6vw',
-            whiteSpace: 'nowrap',
-            willChange: 'transform',
-            ...FONT_STYLE,
-          }}
-        >
-          <TickerStrip />
-        </div>
-
-        {/* Bottom scroll hint */}
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            bottom: 28,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            color: '#9ca3af',
-            fontFamily: "'Plus Jakarta Sans', sans-serif",
-            fontSize: 11,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            fontWeight: 600,
-          }}
-        >
-          <span>scroll</span>
-          <Sparkles style={{ width: 12, height: 12, color: '#1e5dd7' }} strokeWidth={2} />
-          <span>to read</span>
-        </div>
+      {/* Clean bottom scroll cue */}
+      <div
+        aria-hidden="true"
+        className="absolute bottom-10 left-1/2 -translate-x-1/2 flex items-center gap-2.5 text-slate-400"
+        style={{
+          fontFamily: "'Satoshi', sans-serif",
+          fontSize: '11px',
+          letterSpacing: '0.2em',
+          textTransform: 'uppercase',
+          fontWeight: 700,
+        }}
+      >
+        <span>Scroll to read</span>
+        <ArrowRight className="w-3.5 h-3.5 text-[#1e5dd7]" strokeWidth={2.2} />
       </div>
     </section>
   );
 }
+
+export default ScrollTickerSection;
